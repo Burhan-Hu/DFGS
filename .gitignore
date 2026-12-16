@@ -1,0 +1,25 @@
+# python
+__pycache__/
+*.pyc
+*.pyo
+
+# training artifacts
+*.pt
+*.pth
+*.npz
+*.log
+output/
+sweep/
+
+# datasets (user downloads separately)
+data/
+dynamic_focal/synth/
+dynamic_focal/synth_meta/
+dynamic_focal/experiment_*/
+dynamic_focal/perframe/
+dynamic_focal/pf_focals/
+
+# os/editor
+.DS_Store
+.idea/
+.vscode/
