@@ -26,6 +26,19 @@ experiment_s2_window_ba.py Stage 1d: sliding-window bundle adjustment (S2) ->
 ba_solver.py /             LM solver (pose-soft-anchored) / full-batch BA
 experiment_s_ba.py         (imported by S2 for track building, VO init, residuals)
 
+train_pfnet.py             Stage 2a-alt (PFNet): DGGT-inspired feedforward joint
+                           pose+focal predictor on a VGGT-1B base. Gauge-free losses
+                           (relative rot/trans + FoV abs/anchored + U-critic).
+                           STREAMING + RESUMABLE: per-round scene pool scanned from
+                           disk, train_state.pt (fp16 delta) rewritten every eval;
+                           --resume continues with a fresh scene batch
+                           (--train_exclude keeps VAL scenes for monitoring only).
+experiment_pf_export.py    export PFNet focal curves + gauge-free pose errors
+                           (chordal-rotation fix; median per-frame merge)
+experiment_pf_poses.py     PFNet global bundle -> scenes_pfnet/ (window gauge
+                           chaining via align_windows; test cams interpolated)
+download_batch.py          stratified round download of large-zoom scenes
+                           (fx_rel_range ranked; per-scene .ready markers)
 train_w.py                 Stage 2a: pretrain Siamese zoom-pair net (Δlogf) on
                            a pool of converted InFlux++ scenes, with
                            counterfactual augmentations (crop-zoom / rotation
@@ -37,6 +50,11 @@ experiment_w_hard_eval.py  Stage 2c: pair R@10 / logRMSE + chained single-frame
 
 feature_focal_trend.py     scene IO (load_scene), robust curve integration
                            (integrate_curve), write_intrinsics() -> 7DGS scene
+7dgs --joint_cam            joint per-frame camera refinement (train4d.py):
+                           ΔΠ=(δξ,δt,δlogf) residuals, trust region ν‖ΔΠ‖²,
+                           focal smoothness, warmup/refreeze schedule, anchor
+                           frame pinned. Verdict: photometric grads absorbed by
+                           Gaussians (negative; see docs/EXPERIMENT_PFNET.md)
 eval_influx.py             per-frame PSNR/SSIM/LPIPS on a trained 7DGS model
 report_influx.py           aggregate eval CSVs into a table
 

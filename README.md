@@ -17,14 +17,31 @@ camera intrinsics** (zoom / focus videos). It contains two parts:
 
 2. **`dynamic_focal/`** — the research pipeline that estimates a **per-frame
    focal-length curve from a zooming video without ground-truth intrinsics**
-   (only a first-frame focal anchor) and feeds it into 7DGS training with
-   per-frame intrinsics. Developed and evaluated on the
+   (only a first-frame focal anchor) and feeds it into 7DGS training.
+   Developed and evaluated on the
    [InFlux++](https://huggingface.co/datasets/idiap/InFlux) benchmark
    (synthetic split: 240 frames @ 1280x720 per scene, dynamic focal length
    **and** dynamic focus distance).
+   Two generations of estimators:
+   - **Geometric + learned-ratio fusion (Exp W/W-CC)**: VGGT priors → LoFTR
+     match cache → sliding-window BA (S2), with a pretrained zoom-pair model
+     (Siamese Δlogf net + critic/corrector heads, Exp W-CC) fused as
+     confidence-weighted ratio observations.
+   - **PFNet (DGGT-inspired feedforward)**: VGGT-1B fine-tuned in-domain to
+     predict per-frame [rotation, translation, log-focal, uncertainty] in one
+     forward pass, with gauge-free losses and a streaming, resumable
+     scene-pool trainer (`train_pfnet.py`). Current verdict (see
+     `dynamic_focal/docs/EXPERIMENT_PFNET.md`): rotation/focal match or beat
+     the geometric pipeline, translation stays weak -> the planned
+     architecture is a **division of labor**: PFNet (rotation+focal) +
+     bundle adjustment (translation).
+   - **Joint-GS camera refinement (方案二)**: `7dgs/train4d.py --joint_cam`
+     trains per-frame pose+focal residuals inside 7DGS with a trust region.
+     Verdict: negative as configured — Gaussians absorb camera error
+     (dolly-zoom ambiguity), photometric gradients for cameras are ~zero.
    See [`dynamic_focal/README.md`](dynamic_focal/README.md) for the pipeline
    and [`dynamic_focal/docs/`](dynamic_focal/docs/) for the complete
-   experiment log (Experiments A–W).
+   experiment log (Experiments A–W + PFNet).
 
 ## The problem this repo attacks
 
